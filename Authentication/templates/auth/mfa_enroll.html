@@ -1,0 +1,43 @@
+
+<!-- Generate MFA codes -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Enable MFA — Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+    </ul>
+  </nav>
+
+  <!-- QR code for setting up mfa to get one-time code -->
+  <main class="container auth-card">
+    <h1>Set up Two-Factor Authentication (TOTP)</h1>
+    <p>Scan this QR with Google Authenticator, 1Password, Authy, etc. If you can’t scan, enter the secret manually.</p>
+
+    <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap;">
+      <img src="{{ qr_data }}" alt="MFA QR code" style="width:220px;height:220px;border:1px solid #eee;border-radius:12px;">
+      <div>
+        <div><strong>Account:</strong> {{ email }}</div>
+        <div><strong>Secret:</strong> <code>{{ secret }}</code></div>
+        <div class="muted">Time-based one-time codes (TOTP), 6 digits, 30s interval.</div>
+      </div>
+    </div>
+
+    <form method="post" style="margin-top:16px;">
+      {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+      <label for="code"><strong>Enter the 6-digit code from your app</strong></label>
+      <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="input" placeholder="123456" required>
+      <button class="btn" type="submit">Enable MFA</button>
+    </form>
+
+    <p class="muted" style="margin-top:10px;">Keep your recovery codes in a safe place. They will be shown after you enable MFA.</p>
+  </main>
+</body>
+</html>

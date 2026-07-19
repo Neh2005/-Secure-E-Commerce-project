@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazing Bargain Central Ltd - Home</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      {% if current_user.is_authenticated and current_user.role in ['seller','admin'] %}
+      <li><a href="{{ url_for('product_bp.my_products') }}">My Products</a></li>
+      <li><a href="{{ url_for('product_bp.create_product') }}">Create Product</a></li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline;">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit" class="btn-link" style="background:none;border:none;color:white;cursor:pointer;">
+              Logout
+            </button>
+          </form>
+        </li>
+      {% else %}
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login') }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- main landing section -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Welcome to Amazing Bargain Central Ltd</h1>
+      <p>Your one-stop online shop for everything you need.</p>
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search for products...">
+        <button id="searchBtn">Search</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Product Sections -->
+  <!-- If you pass `featured_products` from your home route, this will render real DB items.
+       Otherwise the fallback static cards will be shown. -->
+
+  <section class="products">
+    <h2>Featured Products</h2>
+    <div class="product-grid" id="featured-products">
+      {% if featured_products is defined %}
+        {% for p in featured_products %}
+          <div class="product-card">
+            <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">
+              <img src="{{ url_for('static', filename='images/' ~ (p.image or 'sample-product.jpg')) }}" alt="{{ p.title }}">
+            </a>
+            <h3>{{ p.title }}</h3>
+            <p>${{ '%.2f'|format(p.price) }}</p>
+
+            <!-- Add to Basket: POSTS to your cart_add endpoint -->
+            <form method="post" action="{{ url_for('product_bp.cart_add', product_id=p.id) }}">
+              {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% endif %}
+              <button type="submit">Add to Basket</button>
+            </form>
+          </div>
+        {% else %}
+          <p>No featured products yet.</p>
+        {% endfor %}
+      {% else %}
+        <!-- product cards -->
+        <div class="product-card">
+          <img src="{{ url_for('static', filename='images/sample-product.jpg') }}" alt="Wireless Headphones">
+          <h3>Wireless Headphones</h3>
+          <p>$59.99</p>
+          <form method="post" action="{{ url_for('product_bp.cart_add', product_id=1) }}">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit">Add to Basket</button>
+          </form>
+        </div>
+
+        <div class="product-card">
+          <img src="{{ url_for('static', filename='uploads/smartwatch.png') }}" alt="Smart Watch">
+          <h3>Smart Watch</h3>
+          <p>$99.99</p>
+          <form method="post" action="{{ url_for('product_bp.cart_add', product_id=2) }}">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit">Add to Basket</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="products">
+    <h2>Electronics</h2>
+    <div class="product-grid" id="electronics-products">
+      {% if featured_products is defined %}
+        {% for p in featured_products if p.category == 'Electronics' %}
+          <div class="product-card">
+            <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">
+              <img src="{{ url_for('static', filename='images/' ~ (p.image or 'sample-product.jpg')) }}" alt="{{ p.title }}">
+            </a>
+            <h3>{{ p.title }}</h3>
+            <p>${{ '%.2f'|format(p.price) }}</p>
+            <form method="post" action="{{ url_for('product_bp.cart_add', product_id=p.id) }}">
+              {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% endif %}
+              <button type="submit">Add to Basket</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% else %}
+        <!-- Product cards-->
+        <div class="product-card">
+          <img src="{{ url_for('static', filename='images/sample-product.jpg') }}" alt="Bluetooth Speaker">
+          <h3>Bluetooth Speaker</h3>
+          <p>$29.99</p>
+          <form method="post" action="{{ url_for('product_bp.cart_add', product_id=3) }}">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit">Add to Basket</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="products">
+    <h2>Fashion</h2>
+    <div class="product-grid" id="fashion-products">
+      {% if featured_products is defined %}
+        {% for p in featured_products if p.category == 'Fashion' %}
+          <div class="product-card">
+            <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">
+              <img src="{{ url_for('static', filename='images/' ~ (p.image or 'sample-product.jpg')) }}" alt="{{ p.title }}">
+            </a>
+            <h3>{{ p.title }}</h3>
+            <p>${{ '%.2f'|format(p.price) }}</p>
+            <form method="post" action="{{ url_for('product_bp.cart_add', product_id=p.id) }}">
+              {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% endif %}
+              <button type="submit">Add to Basket</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% else %}
+       
+        <div class="product-card">
+          <img src="{{ url_for('static', filename='images/sample-product.jpg') }}" alt="Men's Jacket">
+          <h3>Men's Jacket</h3>
+          <p>$79.99</p>
+          <form method="post" action="{{ url_for('product_bp.cart_add', product_id=4) }}">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit">Add to Basket</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2025 Amazing Bargain Central Ltd | All rights reserved.</p>
+  </footer>
+
+  <script nonce="{{ csp_nonce() }}">
+function match(q, text) {
+  q = (q || '').trim().toLowerCase();
+  text = (text || '').toLowerCase();
+  if (!q) return true;
+  // token-based partial match, order-agnostic
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return tokens.every(t => text.includes(t));
+}
+
+function filterCards(q) {
+  const cards = document.querySelectorAll('.product-card');
+  cards.forEach(card => {
+    const h3 = card.querySelector('h3');
+    const title = h3 ? h3.textContent : '';
+    card.style.display = match(q, title) ? '' : 'none';
+  });
+}
+
+<!-- Search functionality for filtering products -->
+const input = document.getElementById('searchInput');
+document.getElementById('searchBtn')?.addEventListener('click', () => filterCards(input.value));
+input?.addEventListener('input', () => filterCards(input.value)); // live filter
+</script>
+</body>
+</html>
+

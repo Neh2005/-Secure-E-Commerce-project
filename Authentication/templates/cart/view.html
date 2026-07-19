@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+  <title>Your Basket | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+
+      {% if current_user.is_authenticated and current_user.role in ['seller','admin'] %}
+        <!-- Seller/Admin tools -->
+        <li><a href="{{ url_for('product_bp.view_products') }}">Products</a></li>
+        <li><a href="{{ url_for('product_bp.my_products') }}">My Products</a></li>
+        <li><a href="{{ url_for('product_bp.create_product') }}">Create Product</a></li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+        <!-- Logged-in common links -->
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit" class="btn-link" style="background:none; border:none; color:white; cursor:pointer">
+              Logout
+            </button>
+          </form>
+        </li>
+      {% else %}
+        <!-- Guest -->
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login', next=url_for('product_bp.view_cart')) }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- Basket items -->
+  <main class="container">
+    <h1>Your Basket</h1>
+
+    {% if not items %}
+      <p>Your basket is empty.</p>
+      <p><a class="btn" href="{{ url_for('product_bp.view_products') }}">Continue shopping</a></p>
+    {% else %}
+      <table class="table">
+        <thead>
+          <tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for row in items %}
+          <tr>
+            <td><a href="{{ url_for('product_bp.product_detail', product_id=row.product.id) }}">{{ row.product.title }}</a></td>
+            <td>${{ '%.2f'|format(row.product.price) }}</td>
+            <td>
+              <form method="post" action="{{ url_for('product_bp.cart_update', product_id=row.product.id) }}" style="display:flex; gap:6px">
+                {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                <input name="qty" type="number" min="0" value="{{ row.qty }}" style="width:70px">
+                <button class="btn btn-ghost" type="submit">Update</button>
+              </form>
+            </td>
+            <td>${{ '%.2f'|format(row.line_total) }}</td>
+            <td>
+              <form method="post" action="{{ url_for('product_bp.cart_update', product_id=row.product.id) }}">
+                {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+                <input type="hidden" name="qty" value="0">
+                <button class="btn btn-ghost" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="3" style="text-align:right">Subtotal</th>
+            <th>${{ '%.2f'|format(subtotal) }}</th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div style="display:flex; gap:12px; margin-top:12px">
+        <form method="post" action="{{ url_for('product_bp.cart_clear') }}">
+          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <button type="submit" class="btn btn-ghost">Clear Basket</button>
+        </form>
+
+        {% if current_user.is_authenticated %}
+          <!-- Mock Checkout (Payment) -->
+          <form method="post" action="{{ url_for('product_bp.purchase', product_id=items[0].product.id) }}">
+            {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+            <button type="submit" class="btn">Checkout (demo buys first item)</button>
+          </form>
+        {% else %}
+          <a class="btn" href="{{ url_for('auth_bp.login', next=url_for('product_bp.view_cart')) }}">Login to Checkout</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{% block title %}Amazing Bargain Central Ltd{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% set consent = request.cookies.get('analytics_consent') %}
+
+  <!-- Cookie banner -->
+  <div id="cookie-banner" {% if consent in ['yes','no'] %}hidden{% endif %} class="cookie-banner">
+    <div class="cookie-text">
+      We use cookies for essential site functions and (optional) analytics. Choose your preference.
+      <a href="{{ url_for('product_bp.privacy') if 'product_bp.privacy' in current_app.view_functions else '#' }}">Learn more</a>.
+    </div>
+    <form id="cookie-form" method="post" action="{{ url_for('set_consent') }}">
+      {{ csrf_token() }}
+      <button name="choice" value="accept" type="submit">Accept</button>
+      <button name="choice" value="reject" type="submit">Reject</button>
+    </form>
+  </div>
+
+  {% block content %}{% endblock %}
+
+  <!-- Load analytics only if consent = yes -->
+  {% if consent == 'yes' %}
+    <script nonce="{{ csp_nonce() }}" src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+  {% endif %}
+
+  <!-- Banner AJAX (nonce required by CSP) -->
+  <script nonce="{{ csp_nonce() }}">
+  (function(){
+    const form = document.getElementById('cookie-form');
+    if (!form) return;
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin' });
+      if (res.ok) {
+        document.getElementById('cookie-banner')?.setAttribute('hidden','hidden');
+        if (fd.get('choice') === 'accept') {
+          // Bootstrap analytics :
+          const s = document.createElement('script');
+          s.setAttribute('nonce', '{{ csp_nonce() }}');
+          s.src = "{{ url_for('static', filename='js/analytics.js') }}";
+          document.body.appendChild(s);
+        }
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

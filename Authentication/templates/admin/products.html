@@ -1,0 +1,47 @@
+<!-- Product page for admins with the admin privileges (like edit or delete any products) --> 
+<!doctype html>
+<html><head>
+  <title>Admin | Products</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head><body>
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd — Admin</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('admin_bp.admin_index') }}">Dashboard</a></li>
+      <li><a href="{{ url_for('admin_bp.users') }}">Users</a></li>
+      <li><a href="{{ url_for('admin_bp.products') }}">Products</a></li>
+    </ul>
+  </nav>
+  <main class="container">
+    <h1>Products</h1>
+    <div style="margin-bottom:12px;">
+      <a class="btn" href="{{ url_for('admin_bp.create_product') }}">Create Product</a>
+    </div>
+    <form method="get" class="row" style="gap:8px;margin-bottom:12px;">
+      <input name="q" value="{{ q or '' }}" placeholder="Search title/description...">
+      <button class="btn">Search</button>
+    </form>
+
+    <div class="product-grid">
+      {% for p in products %}
+        <div class="product-card">
+          <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">
+            <img src="{{ url_for('static', filename='images/' ~ (p.image or 'sample-product.jpg')) }}" alt="{{ p.title }}">
+            <h3>{{ p.title }}</h3>
+          </a>
+          <p>${{ '%.2f'|format(p.price) }}</p>
+          <div class="row" style="gap:8px;">
+            <!-- edit the product-->
+            <a class="btn btn-ghost" href="{{ url_for('admin_bp.edit_product', product_id=p.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('admin_bp.delete_product', product_id=p.id) }}" onsubmit="return confirm('Delete this product?');">
+              {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+              <button class="btn btn-danger" type="submit">Delete</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <p>No products.</p>
+      {% endfor %}
+    </div>
+  </main>
+</body></html>

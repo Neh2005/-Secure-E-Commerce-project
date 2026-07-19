@@ -1,0 +1,79 @@
+
+<!-- Site analytics for admin -->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Site Analytics | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+      <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+      <li>
+        <!-- Logout -->
+        <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline;">
+          {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <button type="submit" class="btn-link" style="background:none;border:none;color:white;cursor:pointer;">Logout</button>
+        </form>
+      </li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <h1>Site Analytics (Admin)</h1>
+
+    <!--main stats (users, products, orders, revenue etc) -->
+    <div class="grid" style="display:grid; gap:12px; grid-template-columns: repeat(auto-fit,minmax(220px,1fr));">
+      <div class="card"><h3>Total Users</h3><p>{{ user_counts.total }}</p></div>
+      <div class="card"><h3>Buyers</h3><p>{{ user_counts.buyers }}</p></div>
+      <div class="card"><h3>Sellers</h3><p>{{ user_counts.sellers }}</p></div>
+      <div class="card"><h3>Admins</h3><p>{{ user_counts.admins }}</p></div>
+      <div class="card"><h3>Products</h3><p>{{ product_total }}</p></div>
+      <div class="card"><h3>Orders</h3><p>{{ order_total }}</p></div>
+      <div class="card"><h3>Revenue (mock)</h3><p>${{ '%.2f'|format(revenue) }}</p></div>
+    </div>
+
+    <!-- Viewed products are listed from mostly viewed to least viewed-->
+    <div class="card" style="margin-top:16px;">
+      <h2>Top Viewed Products</h2>
+      <ol>
+        {% for p, views in top_viewed %}
+          <li>
+            {% if p %}
+              <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">{{ p.title }}</a>
+            {% else %}
+              Product #{{ loop.index }} (deleted)
+            {% endif %}
+            — {{ views }} views
+          </li>
+        {% else %}
+          <li>No product views yet.</li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <!-- Recent activity log -->
+    <div class="card" style="margin-top:16px;">
+      <h2>Recent Events (last 50)</h2>
+      <ul>
+        {% for e in recent %}
+          <li><code>{{ e.event }}</code>
+            {% if e.user_id %} by user #{{ e.user_id }}{% endif %}
+            {% if e.item_id %} — item #{{ e.item_id }}{% endif %}
+            <small style="color:#666;"> · {{ e.created_at }}</small>
+          </li>
+        {% else %}
+          <li>No site activity recorded yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </main>
+</body>
+</html>

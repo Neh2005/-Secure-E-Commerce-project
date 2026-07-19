@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Permission Test{% endblock %}
+
+{% block content %}
+  <h1>Browser Permission Test</h1>
+  <p>Click the buttons below to trigger real browser permission prompts.</p>
+
+  <button id="ask-geo"> Share my location</button>
+  <button id="ask-camera"> Enable camera</button>
+  <button id="ask-mic"> Enable microphone</button>
+  <button id="ask-notif"> Allow notifications</button>
+
+  <pre id="output"></pre>
+{% endblock %}
+
+{% block head %}{% endblock %}
+
+{% block extra_scripts %}
+<script nonce="{{ csp_nonce() }}">
+const output = document.getElementById('output');
+function log(msg){ output.textContent += msg + '\\n'; }
+
+// 1) Geolocation
+document.getElementById('ask-geo').onclick = () => {
+  if (!navigator.geolocation) return alert('Geolocation not supported');
+  navigator.geolocation.getCurrentPosition(
+    pos => log(` Location: ${pos.coords.latitude}, ${pos.coords.longitude}`),
+    err => log(` Geolocation error: ${err.message}`)
+  );
+};
+
+// 2) Camera
+document.getElementById('ask-camera').onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    log(' Camera permission granted');
+    stream.getTracks().forEach(t => t.stop());
+  } catch(err) { log(` Camera denied: ${err.message}`); }
+};
+
+// 3) Microphone
+document.getElementById('ask-mic').onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    log(' Microphone permission granted');
+    stream.getTracks().forEach(t => t.stop());
+  } catch(err) { log(` Microphone denied: ${err.message}`); }
+};
+
+// 4) Notifications
+document.getElementById('ask-notif').onclick = async () => {
+  const result = await Notification.requestPermission();
+  log(` Notification permission: ${result}`);
+};
+</script>
+{% endblock %}

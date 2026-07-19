@@ -1,0 +1,73 @@
+<!-- Login -->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sign In | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Security Headers -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data:; object-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>Welcome Back</h2>
+      <p class="subtitle">Sign in to your account</p>
+
+      <!-- flashed messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flashes">
+            {% for category, message in messages %}
+              <li class="flash {{ category }}">{{ message }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Error Summary -->
+      <form method="POST" action="{{ url_for('auth_bp.login', next=request.args.get('next','')) }}" autocomplete="on" >
+        {{ form.hidden_tag() }}
+
+        <input type="hidden" name="next" value="{{ next or request.args.get('next','') }}">
+
+        {% if form.errors %}
+    <div class="error-summary">
+      Please fix the errors below.
+    </div>
+  {% endif %}
+
+  <label for="email">Email</label>
+  {{ form.email(id="email", placeholder="you@example.com", required=True) }}
+  {% for err in form.email.errors %}
+    <div class="field-error">{{ err }}</div>
+  {% endfor %}
+
+  <label for="password">Password</label>
+  {{ form.password(id="password", placeholder="••••••••", required=True) }}
+  {% for err in form.password.errors %}
+    <div class="field-error">{{ err }}</div>
+  {% endfor %}
+
+  <div class="remember">
+    {{ form.remember() }} <span>Remember me</span>
+  </div>
+
+  {{ form.submit(class="btn-primary") }}
+  {% for err in form.csrf_token.errors %}
+    <div class="field-error">Security error: {{ err }}</div>
+  {% endfor %}
+
+        <p class="alt">
+          Don’t have an account? <a href="{{ url_for('auth_bp.register') }}">Register</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

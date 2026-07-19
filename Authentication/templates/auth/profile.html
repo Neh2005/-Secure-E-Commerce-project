@@ -1,0 +1,229 @@
+<!-- Profile page of the user after logging in -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Your Profile | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .hidden { display: none !important }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); align-items: center; justify-content: center; z-index: 1000 }
+    .modal { background: #fff; width: 95%; max-width: 420px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); padding: 18px }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px }
+    .modal-title { font-size: 1.1rem; font-weight: 700 }
+    .modal-close { background: transparent; border: 0; font-size: 1.3rem; cursor: pointer }
+    .muted { color:#6b7280; font-size:.9rem; }
+    table.table { width:100%; border-collapse: collapse }
+    table.table th, table.table td { padding:8px; border-bottom:1px solid #eee; text-align:left; }
+    details summary { cursor:pointer; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd </div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+
+      {% if current_user.is_authenticated and current_user.role in ['seller', 'admin'] %}
+        <li><a href="{{ url_for('product_bp.view_products') }}">Products</a></li>
+        <li><a href="{{ url_for('product_bp.my_products') }}">My Products</a></li>
+        <li><a href="{{ url_for('product_bp.create_product') }}">Create Product</a></li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit" class="btn-link" style="background:none; border:none; color:white; cursor:pointer">Logout</button>
+          </form>
+        </li>
+      {% else %}
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login') }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <section class="container">
+    <h1>Profile</h1>
+
+    <div class="card">
+      <p><strong>Email:</strong> {{ email }}</p>
+      <p><strong>Name:</strong> {{ display_name }}</p>
+      <p><strong>Role:</strong> {{ current_user.role|capitalize }}</p>
+    </div>
+
+    {% if can_upgrade %}
+      <!-- Upgrade to Seller -->
+      <div class="card" style="margin-top:24px">
+        <h2>Upgrade to Seller</h2>
+        <p>Sell your products for a small monthly fee (mock checkout, no real charge).</p>
+        <a href="{{ url_for('auth_bp.seller_pay_page') }}" class="btn">
+          Start Mock Checkout — ${{ '%.2f'|format(9.99) }}
+        </a>
+      </div>
+    {% else %}
+      {% if current_user.role == 'seller' %}
+        <div class="card" style="margin-top:24px">
+          <h2>Seller Account</h2>
+          <p>You have seller features enabled.</p>
+          <div class="row" style="display:flex; gap:8px; margin-top:12px">
+            <a class="btn" href="{{ url_for('product_bp.create_product') }}">Create Product</a>
+            <a class="btn btn-ghost" href="{{ url_for('product_bp.my_products') }}">My Products</a>
+            <button type="button" class="btn btn-ghost" id="openCancelModal">Cancel Seller Account</button>
+          </div>
+        </div>
+
+        <!-- Hidden POST form to actually downgrade -->
+        <form id="cancelSellerForm" action="{{ url_for('auth_bp.seller_cancel_subscription') }}" method="post" class="hidden">
+          {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% endif %}
+        </form>
+
+        <!-- Cancel Seller modal -->
+        <div id="cancelModal" class="modal-backdrop hidden" aria-hidden="true" role="dialog" aria-modal="true">
+          <div class="modal">
+            <div class="modal-header">
+              <div class="modal-title">Confirm Cancellation</div>
+              <button type="button" class="modal-close" id="closeCancelModal" aria-label="Close">&times;</button>
+            </div>
+            <p>
+              Are you sure you want to downgrade from <strong>Seller</strong> to <strong>Buyer</strong>?<br>
+              You’ll lose access to product creation and seller tools.
+            </p>
+            <div class="row" style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px">
+              <button type="button" class="btn btn-ghost" id="cancelNo">No, keep Seller</button>
+              <button type="button" class="btn btn-primary" id="cancelYes">Yes, downgrade</button>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    {% endif %}
+
+    <!-- Activity & Analytics — visible to every authenticated user -->
+    {% if current_user.is_authenticated %}
+      <div class="card" style="margin-top:24px;">
+        <h2 style="margin-top:0;">Activity & Analytics</h2>
+        <p class="muted">
+          View a privacy-friendly summary of your page views, product interactions, and purchases recorded on Amazing Bargain Central Ltd.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a class="btn" href="{{ url_for('analytics_bp.my_analytics') }}">View my analytics</a>
+          {% if current_user.role == 'admin' %}
+            <a class="btn btn-ghost" href="{{ url_for('analytics_bp.site_analytics') }}">Open site analytics</a>
+          {% endif %}
+        </div>
+
+        {% if not current_user.mfa_enabled %}
+  <a class="btn" href="{{ url_for('auth_bp.mfa_enroll_start') }}">Enable 2-Step Verification</a>
+{% else %}
+  <a class="btn btn-ghost" href="{{ url_for('auth_bp.mfa_recovery_codes') }}">View recovery codes</a>
+  <a class="btn btn-ghost" href="{{ url_for('auth_bp.mfa_disable') }}">Disable 2-Step Verification</a>
+{% endif %}
+
+
+        <!-- Justification of data collection -->
+        <details style="margin-top:10px;">
+          <summary><strong>What we collect & why</strong></summary>
+          <ul class="muted" style="margin-top:8px;">
+            <li><strong>Page views</strong> (route name, timestamp, user ID) — helps us understand feature usage and troubleshoot issues.</li>
+            <li><strong>Product interactions</strong> (view product, add to cart, purchase attempt) — improves catalog quality and detects abuse.</li>
+            <li><strong>Purchases</strong> (order/transaction IDs, total amount) — provides receipts and seller reporting.</li>
+            <li><strong>Limited context</strong> like user agent & IP (hashed) — security/rate-limit and fraud prevention.</li>
+          </ul>
+          <p class="muted" style="margin-top:6px;">
+            We avoid storing raw card data (mock checkout only). Analytics are tied to your account for
+            your own dashboard; admins only see aggregated site-wide metrics. See our logs policy in the README.
+          </p>
+        </details>
+      </div>
+    {% endif %}
+
+    <!-- Admin compact overview  -->
+    {% if current_user.is_authenticated and current_user.role == 'admin' and admin_ctx %}
+      <hr style="margin:24px 0">
+      <h2>Admin Overview</h2>
+
+      <div class="card" style="margin-top:12px;">
+        <div style="display:flex; gap:18px; flex-wrap:wrap;">
+          <div><strong>Total Users:</strong> {{ admin_ctx.totals.users }}</div>
+          <div><strong>Total Products:</strong> {{ admin_ctx.totals.products }}</div>
+          <div><strong>Total Orders:</strong> {{ admin_ctx.totals.orders }}</div>
+          <div><strong>Total Transactions:</strong> {{ admin_ctx.totals.tx }}</div>
+        </div>
+        <p class="muted" style="margin-top:6px;">Compact snapshot. Use the Admin area for full management.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3 style="margin-top:0;">Recent Users</h3>
+        <table class="table">
+          <thead><tr><th>ID</th><th>Email</th><th>Name</th><th>Role</th><th>Joined</th></tr></thead>
+          <tbody>
+            {% for u in admin_ctx.users %}
+              <tr>
+                <td>#{{ u.id }}</td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.display_name }}</td>
+                <td>{{ u.role|capitalize }}</td>
+                <td>{{ u.date_created }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5">No users.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3 style="margin-top:0;">Recent Products</h3>
+        <table class="table">
+          <thead><tr><th>ID</th><th>Title</th><th>Seller</th><th>Price</th><th>Added</th></tr></thead>
+          <tbody>
+            {% for p in admin_ctx.products %}
+              <tr>
+                <td>#{{ p.id }}</td>
+                <td><a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">{{ p.title }}</a></td>
+                <td>{{ p.seller_id }}</td>
+                <td>${{ '%.2f'|format(p.price) }}</td>
+                <td>{{ p.date_added }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5">No products.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  <script nonce="{{ csp_nonce() }}">
+    (function () {
+      const modal = document.getElementById('cancelModal');
+      if (!modal) return; // not a seller
+
+      const openBtn = document.getElementById('openCancelModal');
+      const closeBtn = document.getElementById('closeCancelModal');
+      const noBtn = document.getElementById('cancelNo');
+      const yesBtn = document.getElementById('cancelYes');
+      const form = document.getElementById('cancelSellerForm');
+
+      function show() { modal.classList.remove('hidden'); modal.style.display = 'flex'; modal.setAttribute('aria-hidden','false'); }
+      function hide() { modal.classList.add('hidden'); modal.style.display = 'none'; modal.setAttribute('aria-hidden','true'); }
+
+      openBtn?.addEventListener('click', (e)=>{ e.preventDefault(); show(); });
+      closeBtn?.addEventListener('click', (e)=>{ e.preventDefault(); hide(); });
+      noBtn?.addEventListener('click', (e)=>{ e.preventDefault(); hide(); });
+      modal.addEventListener('click', (e)=>{ if (e.target === modal) hide(); });
+      document.addEventListener('keydown', (e)=>{ if (e.key === 'Escape' && modal.style.display === 'flex') hide(); });
+      yesBtn?.addEventListener('click', (e)=>{ e.preventDefault(); form.submit(); });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html><head>
+  <title>{{ 'Create' if mode=='create' else 'Edit' }} Product | Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head><body>
+  <!-- basic admin navbar-->
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd — Admin</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('admin_bp.products') }}">Products</a></li>
+    </ul>
+  </nav>
+  <main class="container">
+    <h1>{{ 'Create' if mode=='create' else 'Edit' }} Product</h1>
+
+    <!-- form for creating the products-->
+    <form method="post" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+
+      <div class="field">
+        {{ form.title.label }}<br>
+        {{ form.title(size=50) }}
+        {% for e in form.title.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.description.label }}<br>
+        {{ form.description(rows=5, cols=60) }}
+        {% for e in form.description.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.price.label }}<br>
+        {{ form.price(step="0.01", min="0") }}
+        {% for e in form.price.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="field">
+        {{ form.is_digital.label }} {{ form.is_digital() }}
+        {% for e in form.is_digital.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="field">
+        <!-- file input for image-->
+        <label for="image">Image</label><br>
+        <input id="image" name="image" type="file" accept="image/*">
+      </div>
+
+      <button class="btn" type="submit">{{ 'Create' if mode=='create' else 'Save' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('admin_bp.products') }}">Cancel</a>
+    </form>
+  </main>
+</body></html>

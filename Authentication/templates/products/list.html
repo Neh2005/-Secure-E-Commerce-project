@@ -1,0 +1,111 @@
+
+<!-- A separate products page that lists all products (apart from the homepage that lists only featured ones),
+     with extra management options for sellers and admins. -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Products | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+      <li><a href="{{ url_for('product_bp.view_products') }}">Products</a></li>
+
+      {% if current_user.is_authenticated and current_user.role in ['seller', 'admin'] %}
+        <li><a href="{{ url_for('product_bp.my_products') }}">My Products</a></li>
+        <li><a href="{{ url_for('product_bp.create_product') }}">Create Product</a></li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit" class="btn-link" style="background:none; border:none; color:white; cursor:pointer">
+              Logout
+            </button>
+          </form>
+        </li>
+      {% else %}
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login') }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Products</h1>
+      <form class="search-bar" method="GET" action="{{ url_for('product_bp.view_products') }}">
+        <input type="text" name="q" placeholder="Search for products..." value="{{ q or '' }}" autofocus>
+        <button type="submit">Search</button>
+      </form>
+      {% if q %}
+        <p>Showing results for: <strong>{{ q }}</strong></p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Product List -->
+  <section class="products">
+    {% if products %}
+      <div class="product-grid">
+        {% for p in products %}
+          <div class="product-card">
+            <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">
+              <img 
+                src="{{ url_for('static', filename='images/' ~ (p.image or 'sample-product.jpg')) }}"
+                alt="{{ p.title }}"
+              >
+            </a>
+
+            <h3>
+              <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">{{ p.title }}</a>
+            </h3>
+            <p>${{ '%.2f'|format(p.price) }}</p>
+
+            <!-- Add to Basket -->
+            <form method="post" action="{{ url_for('product_bp.cart_add', product_id=p.id) }}">
+              {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% endif %}
+              <button type="submit" class="btn">Add to Basket</button>
+            </form>
+
+            <!-- Edit/Delete controls for owner/admin -->
+            {% if current_user.is_authenticated and (current_user.role == 'admin' or p.seller_id == current_user.id) %}
+              <div class="product-actions">
+                <a class="btn btn-ghost" href="{{ url_for('product_bp.edit_product', product_id=p.id) }}">Edit</a>
+                <form method="post"
+                      action="{{ url_for('product_bp.delete_product', product_id=p.id) }}"
+                      onsubmit="return confirm('Delete {{ p.title }}?')">
+                  {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  {% endif %}
+                  <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="text-align:center; margin:2rem 0;">No products found.</p>
+    {% endif %}
+  </section>
+
+  <footer>
+    <p>© 2025 Amazing Bargain Central Ltd | All rights reserved.</p>
+  </footer>
+</body>
+</html>

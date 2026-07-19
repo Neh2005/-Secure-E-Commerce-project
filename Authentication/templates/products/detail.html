@@ -1,0 +1,276 @@
+<!-- Seperate page to show the details of the product after clicking on the prduct card in the home page-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ product.title }} | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <style>
+    /* Minimal modal styles  */
+    .modal-backdrop { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.5); z-index:1200; }
+    .modal { background:#fff; width:95%; max-width:520px; border-radius:12px; padding:18px; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .modal-title { font-size:1.1rem; font-weight:700; }
+    .modal-close { background:transparent;border:0;font-size:1.3rem; cursor:pointer; }
+    .field { margin:8px 0; }
+    .field label { display:block; font-size:.9rem; margin-bottom:6px; color:#333; }
+    .field input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #ccc; font-size:.95rem; }
+    .row { display:flex; gap:10px; }
+    .row .field { flex:1; }
+    .btn { padding:10px 14px; border-radius:10px; border:0; cursor:pointer; }
+    .btn-primary { background:#111827; color:#fff; }
+    .btn-ghost { background:transparent; border:1px solid #ccc; }
+    .spinner { width:18px; height:18px; border:3px solid #eee; border-top-color:#111827; border-radius:50%; animation:spin .8s linear infinite; display:inline-block; vertical-align:middle; margin-right:8px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .hidden { display:none !important; }
+    .center { text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card" style="max-width: 900px; margin: 24px auto;">
+      <div style="display:flex; gap:1.5rem; align-items:flex-start;">
+        <img src="{{ url_for('static', filename=product.image_path or ('uploads/' ~ (product.image or 'sample-product.jpg'))) }}"
+             alt="{{ product.title }}" style="width:260px; height:auto; border-radius:8px; object-fit:cover;">
+        <div style="flex:1">
+          <h1>{{ product.title }}</h1>
+
+          <p>{{ product.description }}</p>
+          <p><strong>${{ '%.2f'|format(product.price) }}</strong></p>
+
+          <div style="display:flex; gap:12px; margin-top:12px;">
+            <!-- Add to basket form -->
+            <form method="post" action="{{ url_for('product_bp.cart_add', product_id=product.id) }}">
+              {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+              <button type="submit" class="btn btn-ghost">Add to Basket</button>
+            </form>
+
+            <!-- Buy Now: opens modal (only for logged-in users) -->
+           
+        {% if current_user.is_authenticated %}
+        <button id="openPay" class="btn btn-primary">Buy Now</button>
+
+        <!-- Hidden form: submit to cart checkout (entire basket) -->
+        <form id="purchaseForm" method="post" action="{{ url_for('product_bp.cart_checkout') }}" >
+        {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <input type="hidden" name="qty" value="{{ items[0].qty }}">
+          <button type="submit" class="btn">Checkout — Pay ${{ '%.2f'|format(subtotal) }}</button>
+        </form>
+        {% else %}
+        <a class="btn btn-primary" href="{{ url_for('auth_bp.login', next=url_for('product_bp.product_detail', product_id=product.id)) }}">Login to Buy</a>
+        {% endif %}
+          </div>
+
+          <hr style="margin:18px 0;">
+
+          <!-- TO give reviews for the products-->
+          <h2>Reviews</h2>
+          {% if current_user.is_authenticated %}
+            <form method="post" action="{{ url_for('product_bp.post_review', product_id=product.id) }}" enctype="multipart/form-data">
+              {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+              <div class="review-toolbar" style="display:flex;gap:8px;margin:8px 0;">
+                <button type="button" class="btn btn-ghost" data-wrap="<b>" data-wrap-close="</b>"><b>B</b></button>
+                <button type="button" class="btn btn-ghost" data-wrap="<i>" data-wrap-close="</i>"><i>I</i></button>
+                <button type="button" class="btn btn-ghost" id="insertBullets">• Bullets</button>
+              </div>
+              <textarea name="content" rows="3" placeholder="Write your review..." style="width:100%"></textarea>
+              <div style="margin-top:8px;"><input type="file" name="image" accept="image/*"></div>
+              <div style="margin-top:8px;"><button type="submit" class="btn">Post Review</button></div>
+            </form>
+          {% else %}
+            <p><a href="{{ url_for('auth_bp.login', next=url_for('product_bp.product_detail', product_id=product.id)) }}">Login to write a review</a></p>
+          {% endif %}
+
+          <ul class="review-list" style="margin-top:12px;">
+            {% for r in reviews %}
+              <li style="margin-bottom:12px;">
+                <div>{{ r.content}}</div>
+                {% if r.image %}
+                  <img src="{{ url_for('static', filename='images/' ~ r.image) }}" style="max-width:200px;">
+                {% endif %}
+                <small>by user #{{ r.user_id }} on {{ r.date_posted }}</small>
+              </li>
+            {% else %}
+              <li>No reviews yet.</li>
+            {% endfor %}
+          </ul>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Modal  -->
+  <div class="modal-backdrop" id="payModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document" aria-labelledby="payTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="payTitle">Card Payment — Mock</div>
+        <button class="modal-close" aria-label="Close" id="closePay">&times;</button>
+      </div>
+
+      <!-- Step 1: Form -->
+      <div id="payForm">
+        <p style="margin:6px 0 .8rem .0rem; color:#6b7280;">Enter test card details. No real charge will be made.</p>
+
+        <div class="field">
+          <label for="cardName">Cardholder Name</label>
+          <input id="cardName" autocomplete="cc-name" placeholder="John Doe">
+        </div>
+
+        <div class="field">
+          <label for="cardNumber">Card Number</label>
+          <input id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242">
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="exp">Expiry (MM/YY)</label>
+            <input id="exp" placeholder="MM/YY" inputmode="numeric" autocomplete="cc-exp">
+          </div>
+          <div class="field">
+            <label for="cvc">CVC</label>
+            <input id="cvc" placeholder="123" inputmode="numeric" autocomplete="cc-csc">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px;">
+          <button id="cancelPay" class="btn btn-ghost">Cancel</button>
+          <button id="submitPay" class="btn btn-primary">Pay ${{ '%.2f'|format(cart_subtotal) }}</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Processing -->
+      <div id="payProcessing" class="center hidden" aria-live="polite">
+        <div class="spinner" role="status" aria-hidden="false"></div>
+        <div style="display:inline-block; vertical-align:middle; font-weight:600;">Processing payment…</div>
+        <p style="color:#6b7280; margin-top:8px;">Please wait.</p>
+      </div>
+
+      <!-- Step 3: Success -->
+      <div id="paySuccess" class="center hidden" aria-live="polite">
+        <div style="font-size:48px; line-height:1; margin-bottom:8px;"></div>
+        <div style="font-weight:700; font-size:1.05rem;">Payment successful</div>
+        <p style="color:#6b7280; margin-top:6px;">Placing your order…</p>
+      </div>
+    </div>
+  </div>
+
+  <script nonce="{{ csp_nonce() }}">
+    // Modal wiring
+    const openPay = document.getElementById('openPay');
+    const modal = document.getElementById('payModal');
+    const closePay = document.getElementById('closePay');
+    const cancelPay = document.getElementById('cancelPay');
+    const submitPay = document.getElementById('submitPay');
+
+    const payForm = document.getElementById('payForm');
+    const payProcessing = document.getElementById('payProcessing');
+    const paySuccess = document.getElementById('paySuccess');
+
+    const cardName = document.getElementById('cardName');
+    const cardNumber = document.getElementById('cardNumber');
+    const exp = document.getElementById('exp');
+    const cvc = document.getElementById('cvc');
+
+    const purchaseForm = document.getElementById('purchaseForm');
+
+    function showModal() {
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden','false');
+      cardName.focus();
+    }
+    function hideModal() {
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden','true');
+      payForm.classList.remove('hidden');
+      payProcessing.classList.add('hidden');
+      paySuccess.classList.add('hidden');
+      submitPay.disabled = false;
+    }
+
+    openPay?.addEventListener('click', (e) => {
+      e.preventDefault();
+      showModal();
+    });
+    closePay?.addEventListener('click', (e) => { e.preventDefault(); hideModal(); });
+    cancelPay?.addEventListener('click', (e) => { e.preventDefault(); hideModal(); });
+
+    // close on backdrop click
+    modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.style.display === 'flex') hideModal(); });
+
+    // Luhn check - The Luhn check simply verifies whether a card number is mathematically valid 
+    // so the mock payment form can reject obviously incorrect or mistyped numbers
+    function luhnOk(num) {
+      num = (num || '').replace(/\s+/g, '');
+      if (!/^\d{12,19}$/.test(num)) return false;
+      let sum = 0, alt = false;
+      for (let i = num.length - 1; i >= 0; i--) {
+        let n = parseInt(num[i], 10);
+        if (alt) { n *= 2; if (n > 9) n -= 9; }
+        sum += n; alt = !alt;
+      }
+      return sum % 10 === 0;
+    }
+
+      function validateInputs() {
+    const name = (cardName.value || '').trim();
+    const number = (cardNumber.value || '').replace(/\s+/g, '');
+    const expVal = (exp.value || '').trim();
+    const cvcVal = (cvc.value || '').trim();
+
+    if (name.length < 2) return false;
+    if (number.length < 8 || number.length > 19) return false;   // accept 8-19 digits
+    if (!/^\d{2}\/\d{2}$/.test(expVal)) return false;             // keep MM/YY minimal format
+    if (!/^\d{3,4}$/.test(cvcVal)) return false;
+
+    return true;
+  }
+
+  submitPay?.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!validateInputs()) {
+      alert('Please enter valid card details (any test-like number is accepted).');
+      return;
+    }
+    submitPay.disabled = true;
+    payForm.classList.add('hidden');
+    payProcessing.classList.remove('hidden');
+
+    setTimeout(() => {
+      payProcessing.classList.add('hidden');
+      paySuccess.classList.remove('hidden');
+
+      setTimeout(() => {
+        // Submit the cart checkout which will use session cart to compute total server-side
+        purchaseForm.submit();
+      }, 900);
+    }, 1400);
+
+    });
+    (function(){
+  const ta = document.querySelector('form[action*="/review"] textarea[name="content"]');
+  if (!ta) return;
+
+  function wrap(before, after) {
+    const { selectionStart:s, selectionEnd:e, value:v } = ta;
+    ta.setRangeText(before + v.slice(s, e) + after, s, e, 'end');
+    ta.focus();
+  }
+
+  document.querySelectorAll('.review-toolbar [data-wrap]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      wrap(btn.getAttribute('data-wrap'), btn.getAttribute('data-wrap-close'));
+    });
+  });
+
+  document.getElementById('insertBullets')?.addEventListener('click', ()=>{
+    const sample = "<ul>\n  <li>First point</li>\n  <li>Second point</li>\n</ul>\n";
+    wrap('', sample);
+  });
+})();
+  </script>
+</body>
+</html>

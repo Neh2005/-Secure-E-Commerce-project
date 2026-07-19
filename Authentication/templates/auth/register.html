@@ -1,0 +1,65 @@
+
+<!-- Sign up form -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Create Account | Amazing Bargain Central Ltd </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data:; object-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>Create Account</h2>
+      <p class="subtitle">Join Amazing Bargain Central Ltd today</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flashes">
+            {% for category, message in messages %}
+              <li class="flash {{ category }}">{{ message }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth_bp.register') }}">
+        {{ form.hidden_tag() }}
+
+        {% if form.errors %}
+          <div class="error-summary">
+            Please fix the errors below.
+          </div>
+        {% endif %}
+
+
+        <label for="email">Email</label>
+        {{ form.email(id="email", placeholder="you@example.com", required=True) }}
+        {% for err in form.email.errors %}
+          <div class="field-error">{{ err }}</div>
+        {% endfor %}
+
+        <label for="password">Password</label>
+        {{ form.password(id="password", placeholder="Choose a strong password", required=True) }}
+          {% for err in form.password.errors %}
+            <div class="field-error">{{ err }}</div>
+          {% endfor %}
+
+        {{ form.submit(class="btn-primary") }}
+
+        {% for err in form.csrf_token.errors %}
+          <div class="field-error">Security error: {{ err }}</div>
+        {% endfor %}
+
+        <p class="alt">
+          Already have an account? <a href="{{ url_for('auth_bp.login') }}">Sign in</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

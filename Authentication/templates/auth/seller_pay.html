@@ -1,0 +1,209 @@
+
+<!-- To upgrade a user from buyer to seller -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Upgrade to Seller </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:1000; }
+    .modal { background:#fff; width:95%; max-width:420px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.2); padding:18px 18px 14px; }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .modal-title { font-size:1.1rem; font-weight:700; }
+    .modal-close { background:transparent; border:0; font-size:1.3rem; cursor:pointer; }
+    .field { margin:10px 0; }
+    .field label { display:block; font-size:.9rem; margin-bottom:6px; color:#333; }
+    .field input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #ccc; font-size:.95rem; }
+    .row { display:flex; gap:10px; }
+    .row .field { flex:1; }
+    .btn { padding:10px 14px; border-radius:10px; border:0; cursor:pointer; }
+    .btn-primary { background:#111827; color:#fff; }
+    .btn-ghost { background:transparent; border:1px solid #ccc; }
+    .muted { color:#6b7280; font-size:.9rem; }
+    .center { text-align:center; }
+    .spinner { width:20px; height:20px; border:3px solid #ddd; border-top-color:#111827; border-radius:50%; animation:spin .8s linear infinite; display:inline-block; vertical-align:middle; margin-right:8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status { font-weight:600; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd </div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('product_bp.view_products') }}">Home</a></li>
+      <li>
+        <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline;">
+          {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% endif %}
+          <button type="submit" class="btn btn-ghost">Logout</button>
+        </form>
+      </li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <h1>Checkout — Upgrade to Seller</h1>
+
+    <div class="card">
+      <p>This is a <strong>fake</strong> payment for learning purposes. No real card is charged.</p>
+      <p class="muted"><strong>Amount:</strong> ${{ "%.2f"|format(price) }}</p>
+
+      <!-- Opens the modal -->
+      <button id="openCheckout" class="btn btn-primary">Pay Now (Mock)</button>
+
+      <!-- Non-JS fallback: direct submit -->
+      <form id="fallbackComplete" method="post" action="{{ url_for('auth_bp.seller_complete_payment') }}" class="hidden">
+        {% if csrf_token is defined %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+      </form>
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="checkoutModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div class="modal-header">
+        <div class="modal-title">Card Payment</div>
+        <button type="button" class="modal-close" aria-label="Close" id="closeModal">&times;</button>
+      </div>
+
+      <div id="formStep">
+        <p class="muted">Enter any test details. This is a mock checkout.</p>
+        <div class="field">
+          <label for="cardName">Cardholder Name</label>
+          <input id="cardName" placeholder="John Doe">
+        </div>
+        <div class="field">
+          <label for="cardNumber">Card Number</label>
+          <input id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="exp">Expiry</label>
+            <input id="exp" placeholder="MM/YY" inputmode="numeric" autocomplete="cc-exp">
+          </div>
+          <div class="field">
+            <label for="cvc">CVC</label>
+            <input id="cvc" placeholder="123" inputmode="numeric" autocomplete="cc-csc">
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px; justify-content:space-between;">
+          <button type="button" class="btn btn-ghost" id="cancelModal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="payBtn">Pay ${{ "%.2f"|format(price) }}</button>
+        </div>
+      </div>
+
+      <div id="processingStep" class="center hidden" aria-live="polite">
+        <div class="spinner"></div>
+        <span class="status">Processing payment…</span>
+        <p class="muted" style="margin-top:6px;">Please wait a moment.</p>
+      </div>
+
+      <div id="successStep" class="center hidden" aria-live="polite">
+        <div style="font-size:48px; line-height:1; margin-bottom:8px;"></div>
+        <div class="status">Paid successfully</div>
+        <p class="muted">Upgrading your account…</p>
+      </div>
+
+      <form id="completeForm" method="post" action="{{ url_for('auth_bp.seller_complete_payment') }}" class="hidden">
+        {% if csrf_token is defined %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  <script nonce="{{ csp_nonce() }}">
+    const modal = document.getElementById('checkoutModal');
+    const openBtn = document.getElementById('openCheckout');
+    const closeBtn = document.getElementById('closeModal');
+    const cancelBtn = document.getElementById('cancelModal');
+    const payBtn = document.getElementById('payBtn');
+
+    const formStep = document.getElementById('formStep');
+    const processingStep = document.getElementById('processingStep');
+    const successStep = document.getElementById('successStep');
+
+    const cardName = document.getElementById('cardName');
+    const cardNumber = document.getElementById('cardNumber');
+    const exp = document.getElementById('exp');
+    const cvc = document.getElementById('cvc');
+
+    const completeForm = document.getElementById('completeForm');
+    const fallbackForm = document.getElementById('fallbackComplete');
+
+    function openModal() {
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden', 'false');
+      cardName.focus();
+    }
+    function closeModal() {
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+      formStep.classList.remove('hidden');
+      processingStep.classList.add('hidden');
+      successStep.classList.add('hidden');
+      payBtn.disabled = false;
+    }
+
+    openBtn?.addEventListener('click', (e) => { e.preventDefault(); openModal(); });
+    closeBtn?.addEventListener('click', (e) => { e.preventDefault(); closeModal(); });
+    cancelBtn?.addEventListener('click', (e) => { e.preventDefault(); closeModal(); });
+
+    // close on backdrop click
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    // close on ESC
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.style.display === 'flex') closeModal(); });
+
+    // Luhn check (light realism)
+    function luhnOk(num) {
+      num = (num || '').replace(/\s+/g, '');
+      if (!/^\d{12,19}$/.test(num)) return false;
+      let sum = 0, alt = false;
+      for (let i = num.length - 1; i >= 0; i--) {
+        let n = parseInt(num[i], 10);
+        if (alt) { n *= 2; if (n > 9) n -= 9; }
+        sum += n; alt = !alt;
+      }
+      return sum % 10 === 0;
+    }
+    function validateInputs() {
+      const nameOk = (cardName.value || '').trim().length >= 2;
+      const numberOk = luhnOk(cardNumber.value);
+      const expOk = /^\d{2}\/\d{2}$/.test(exp.value);
+      const cvcOk = /^\d{3,4}$/.test(cvc.value);
+      return nameOk && numberOk && expOk && cvcOk;
+    }
+
+    // Fake processing -> success -> real POST submit
+    payBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!validateInputs()) {
+        alert('Please enter valid (test) card details.\nTip: 4242 4242 4242 4242 / 12/34 / 123');
+        return;
+      }
+      payBtn.disabled = true;
+      formStep.classList.add('hidden');
+      processingStep.classList.remove('hidden');
+
+      setTimeout(() => {
+        processingStep.classList.add('hidden');
+        successStep.classList.remove('hidden');
+
+        setTimeout(() => {
+          completeForm.submit(); // POSTS to /auth/seller/complete with CSRF token
+        }, 900);
+      }, 1500);
+    });
+
+    // Optional fallback: if JS fails, fallback could submit directly:
+    // openBtn.addEventListener('click', () => fallbackForm.submit());
+  </script>
+</body>
+</html>

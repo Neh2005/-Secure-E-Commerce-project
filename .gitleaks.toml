@@ -1,0 +1,8 @@
+[tomlconfig]
+version = 2
+
+[paths]
+# exclude .env explicitly
+exclude = [
+  ".*\\.env$"
+]

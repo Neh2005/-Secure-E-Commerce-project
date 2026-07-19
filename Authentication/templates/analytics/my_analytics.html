@@ -1,0 +1,76 @@
+<!-- analytics page that can be accessed by the buyer from the profile area to see the activity like product views, purchases etc -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>My Analytics | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+      {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline;">
+            {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+            <button type="submit" class="btn-link" style="background:none;border:none;color:white;cursor:pointer;">Logout</button>
+          </form>
+        </li>
+      {% else %}
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login') }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <main class="container">
+    <h1>My Activity & Analytics</h1>
+    <!-- content of the analytics page-->
+    <div class="grid" style="display:grid; gap:12px; grid-template-columns: repeat(auto-fit,minmax(220px,1fr));">
+      <div class="card"><h3>Page Views</h3><p>{{ counts.page_views }}</p></div>
+      <div class="card"><h3>Product Views</h3><p>{{ counts.product_views }}</p></div>
+      <div class="card"><h3>Add to Cart</h3><p>{{ counts.add_to_cart }}</p></div>
+      <div class="card"><h3>Purchases</h3><p>{{ counts.purchases }}</p></div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Recent Events (last 25)</h2>
+      <ul>
+        {% for e in recent %}
+          <li><code>{{ e.event }}</code>
+            {% if e.item_id %} — item #{{ e.item_id }}{% endif %}
+            <small style="color:#666;"> · {{ e.created_at }}</small>
+          </li>
+        {% else %}
+          <li>No activity recorded yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Information regarding the data collected for analytics which is displayed -->
+    <div class="card" style="margin-top:16px;">
+      <h2>What we collect & why</h2>
+      <p>
+        We log minimal, privacy-respecting analytics to improve site reliability and product quality.
+        Specifically:
+      </p>
+      <ul>
+        <li><strong>Page & product views</strong> (event name + time) — helps us understand feature usage and performance.</li>
+        <li><strong>Product interactions</strong> (add-to-cart) — helps detect broken flows and forecast stock/interest.</li>
+        <li><strong>Purchase events</strong> (mock or real) — helps verify checkout reliability and provide order history.</li>
+      </ul>
+      <p>
+        We <strong>do not</strong> store sensitive data such as card numbers, addresses, or raw personal content in analytics.
+        Event records include your user ID (to show your own history), the event type, optional related item ID,
+        and a small metadata object for non-sensitive context (e.g., total amount on a purchase).
+        Data is gathered server-side when you perform actions (e.g., viewing products or checking out).
+      </p>
+    </div>
+  </main>
+</body>
+</html>

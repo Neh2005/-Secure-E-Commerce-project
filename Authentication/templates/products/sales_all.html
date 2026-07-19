@@ -1,0 +1,89 @@
+
+<!-- Seller analytics of all added prodcuts - shows revenue, total orders, per-product sales, and recent orders-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>My Sales | Amazing Bargain Central Ltd </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd </div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+
+      {% if current_user.is_authenticated and current_user.role in ['seller','admin'] %}
+        <li><a href="{{ url_for('product_bp.view_products') }}">Products</a></li>
+        <li><a href="{{ url_for('product_bp.my_products') }}">My Products</a></li>
+        <li><a href="{{ url_for('product_bp.create_product') }}">Create Product</a></li>
+        <li><a href="{{ url_for('product_bp.my_sales') }}">My Sales</a></li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline">
+            {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+            <button type="submit" class="btn-link" style="background:none;border:none;color:white;cursor:pointer">Logout</button>
+          </form>
+        </li>
+        <!-- for guests -->
+      {% else %}
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login') }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- Sales-->
+  <main class="container">
+    <h1>My Sales</h1>
+
+    <div class="card" style="margin-bottom:16px;">
+      <p><strong>Total Orders:</strong> {{ total_orders }}</p>
+      <p><strong>Total Revenue:</strong> ${{ '%.2f'|format(total_revenue) }}</p>
+    </div>
+
+    {% if per_product %}
+      <h2>By Product</h2>
+      <table class="table">
+        <thead><tr><th>Product</th><th>Orders</th><th>Revenue</th><th></th></tr></thead>
+        <tbody>
+          {% for pid, info in per_product.items() %}
+            <tr>
+              <td>{{ info.product.title }}</td>
+              <td>{{ info.count }}</td>
+              <td>${{ '%.2f'|format(info.revenue) }}</td>
+              <td><a class="btn btn-ghost" href="{{ url_for('product_bp.product_sales', product_id=info.product.id) }}">View</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    <!-- to display the recent orders -->
+    <h2 style="margin-top:24px;">Recent Orders</h2>
+    {% if rows %}
+      <table class="table">
+        <thead><tr><th>Order #</th><th>Product</th><th>Price</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for o, p in rows %}
+            <tr>
+              <td>{{ o.id }}</td>
+              <td><a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">{{ p.title }}</a></td>
+              <td>${{ '%.2f'|format(o.price) }}</td>
+              <td>{{ o.status }}</td>
+              <td>{{ o.created_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>No orders yet.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

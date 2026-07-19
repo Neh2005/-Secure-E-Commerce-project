@@ -1,0 +1,102 @@
+<!-- Seller dashboard: shows only the products created by the logged-in seller,
+     allowing them to edit, delete, and view transactions -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>My Products | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;}
+    .product-card{background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.06);padding:14px}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{padding:8px 12px;border-radius:10px;border:0;cursor:pointer;background:#111827;color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #ccc;color:#111827}
+    .btn-danger{background:#b91c1c;color:#fff}
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+
+      {# Show "Products" for everyone; "Create"/"My Products" only for seller/admin #}
+      <li><a href="{{ url_for('product_bp.view_products') }}">Products</a></li>
+
+      {% if current_user.is_authenticated and current_user.role in ['seller','admin'] %}
+        <li><a href="{{ url_for('product_bp.my_products') }}">My Products</a></li>
+        <li><a href="{{ url_for('product_bp.create_product') }}">Create Product</a></li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline;">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit" class="btn-primary">Logout</button>
+          </form>
+        </li>
+      {% else %}
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login') }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <main class="container">
+    <h1>My Products</h1>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        <ul class="flashes">
+          {% for cat, msg in msgs %}
+            <li class="{{ cat }}">{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    <p><a class="btn" href="{{ url_for('product_bp.create_product') }}">Create Product</a></p>
+
+    {% if products %}
+      <div class="product-grid">
+        {% for p in products %}
+          <div class="product-card">
+            <a href="{{ url_for('product_bp.product_detail', product_id=p.id) }}">
+              <img src="{{ url_for('static', filename='images/' ~ (p.image or 'sample-product.jpg')) }}"
+                   alt="{{ p.title }}" style="width:100%;height:150px;object-fit:cover;border-radius:10px;">
+              <h3 style="margin:10px 0 6px">{{ p.title }}</h3>
+            </a>
+            <p style="margin:0 0 10px">${{ '%.2f'|format(p.price) }}</p>
+
+            <div class="row">
+              <a class="btn-ghost" href="{{ url_for('product_bp.edit_product', product_id=p.id) }}">Edit</a>
+
+              <form method="post"
+                    action="{{ url_for('product_bp.delete_product', product_id=p.id) }}"
+                    onsubmit="return confirm('Delete this product?');">
+                {% if csrf_token is defined %}
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+                <button type="submit" class="btn-danger">Delete</button>
+              </form>
+
+              <!-- Transactions for this product  -->
+              <a class="btn-ghost" href="{{ url_for('product_bp.product_sales', product_id=p.id) }}">
+                Transactions
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>You haven’t added any products yet.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!-- TO create the product -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Create Product | Amazing Bargain Central Ltd</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">Amazing Bargain Central Ltd</div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}">Home</a></li>
+
+      {% if current_user.is_authenticated and current_user.role in ['seller','admin'] %}
+        <!-- Seller/Admin tools -->
+        <li><a href="{{ url_for('product_bp.view_products') }}">Products</a></li>
+        <li><a href="{{ url_for('product_bp.my_products') }}">My Products</a></li>
+        <li><a href="{{ url_for('product_bp.create_product') }}">Create Product</a></li>
+      {% endif %}
+
+      {% if current_user.is_authenticated %}
+        <!-- Logged-in common links -->
+        <li><a href="{{ url_for('product_bp.view_cart') }}">Basket ({{ cart_count }})</a></li>
+        <li><a href="{{ url_for('auth_bp.profile') }}">Profile</a></li>
+        <li>
+          <form action="{{ url_for('auth_bp.logout') }}" method="post" style="display:inline">
+            {% if csrf_token is defined %}
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button type="submit" class="btn-link" style="background:none; border:none; color:white; cursor:pointer">
+              Logout
+            </button>
+          </form>
+        </li>
+      {% else %}
+        <!-- Guest -->
+        <li><a href="{{ url_for('auth_bp.register') }}">Sign Up</a></li>
+        <li><a href="{{ url_for('auth_bp.login') }}">Login</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <main class="container">
+    <h1>Create Product</h1>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        <ul class="flashes">
+          {% for cat, msg in msgs %}
+            <li class="{{ cat }}">{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('product_bp.create_product') }}">
+      {{ form.hidden_tag() }}
+
+      <div class="field">
+        {{ form.title.label }}<br>
+        {{ form.title(size=40) }}
+        {% for e in form.title.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="field">
+        {{ form.description.label }}<br>
+        {{ form.description(rows=4, cols=60) }}
+        {% for e in form.description.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="field">
+        {{ form.price.label }}<br>
+        {{ form.price(step="0.01", min="0") }}
+        {% for e in form.price.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="field">
+        {{ form.is_digital.label }} {{ form.is_digital() }}
+        {% for e in form.is_digital.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="field">
+        <label for="image">Image</label>
+        <input type="file" name="image" id="image" accept="image/*">
+      </div>
+
+      <button type="submit" class="btn">Create</button>
+    </form>
+  </main>
+</body>
+</html>
+<img id="imgPreview" style="display:none;max-width:240px;margin-top:8px;border-radius:8px;border:1px solid #eee;">
+<script nonce="{{ csp_nonce() }}">
+document.getElementById('image')?.addEventListener('change', (e)=>{
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = document.getElementById('imgPreview');
+  img.src = url; img.style.display = 'block';
+});
+</script>
